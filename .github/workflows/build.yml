@@ -4,7 +4,7 @@ name: Build and release
 # default branch, or when the workflow is started by hand there. A version that was already released is skipped.
 on:
   push:
-    branches: ["26.1"]
+    branches: ["1.19.2-backport"]
   pull_request:
   workflow_dispatch:
 
