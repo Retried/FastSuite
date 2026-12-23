@@ -1,7 +1,7 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.141'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.141'
     id 'com.diffplug.eclipse.apt' version '3.42.2'
     id 'me.modmuss50.mod-publish-plugin' version '2.0.0'
 }
@@ -12,11 +12,11 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(project.properties.javaVersion)
 
-// Forward declaration of generateModMetadata for use in the neoForge block. Definition is below.
+// Forward declaration of generateModMetadata for use in the legacyForge block. Definition is below.
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {}
 
-neoForge {
-    version = project.properties.forgeVersion
+legacyForge {
+    version = "${mcVersion}-${forgeVersion}"
 
     mods {
         create(project.name) {
@@ -44,7 +44,7 @@ neoForge {
         }
 
         data {
-            clientData()
+            data()
             programArguments.addAll '--mod', "${modid}", '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
             ideName = "${project.name} - Data"
         }
@@ -56,64 +56,23 @@ neoForge {
 repositories {
     maven {
         // CurseForge
-        url "https://www.cursemaven.com"
+        url "https://cursemaven.com"
         content {
             includeGroup "curse.maven"
         }
     }
-    maven {
-        // Curios
-        url "https://maven.theillusivec4.top"
-        content {
-            includeGroupByRegex "top\\.theillusivec4.*"
-        }
-    }
-    maven {
-        // The One Probe
-        url "https://maven.k-4u.nl"
-        content {
-            includeGroup "mcjty.theoneprobe"
-        }
-    }
-    maven {
-        // Patchouli
-        url "https://maven.blamejared.com"
-        content {
-            includeGroup "vazkii.patchouli"
-            includeGroupByRegex "net\\.darkhax.*"
-            includeGroupByRegex "com\\.blamejared.*"
-            includeGroup "org.openzen.zencode"
-            includeGroup "mezz.jei"
-        }
-    }
-    maven {
-        // Shadows
-        url "https://maven.shadowsoffire.dev/releases"
-        content {
-            includeGroup "dev.shadowsoffire"
-            includeGroup "snownee.jade"
-        }
-    }
-}
-
-configurations {
-    compileClasspath.extendsFrom localImplementation
-    runtimeClasspath.extendsFrom localImplementation
-    runtimeClasspath.extendsFrom localRuntime
 }
 
 dependencies {
-    if (project.mixin.toBoolean())                   annotationProcessor "org.spongepowered:mixin:${mixinVersion}:processor"
-    if (project.hasProperty('placeboVersion'))       implementation      "dev.shadowsoffire:Placebo:${mcVersion}-${placeboVersion}"
-    if (project.hasProperty('jeiVersion'))           localImplementation "mezz.jei:jei-${mcVersion}-neoforge:${jeiVersion}"
-    if (project.hasProperty('jadeVersion'))          localImplementation "snownee.jade:Jade-NeoForge:${mcVersion}-${jadeVersion}"
-    if (project.hasProperty('curiosVersion'))        implementation      "top.theillusivec4.curios:curios-neoforge:${curiosVersion}"
-    if (project.hasProperty('patchouliVersion'))     implementation      "vazkii.patchouli:Patchouli:${patchouliVersion}"
-    if (project.hasProperty('bookshelfVersion'))     localImplementation "net.darkhax.bookshelf:Bookshelf-Forge-${mcVersion}:${bookshelfVersion}"
-    if (project.hasProperty('gamestagesVersion'))    localImplementation "net.darkhax.gamestages:GameStages-Forge-${mcVersion}:${gamestagesVersion}"
-    if (project.hasProperty('twilightFileId'))       localImplementation "curse.maven:the-twilight-forest-227639:${twilightFileId}"
-    if (project.hasProperty('gatewaysVersion'))      localImplementation "dev.shadowsoffire:GatewaysToEternity:${mcVersion}-${gatewaysVersion}"
-    if (project.hasProperty('attributeslibVersion')) implementation      "dev.shadowsoffire:ApothicAttributes:${mcVersion}-${attributeslibVersion}"
+    if (project.mixin.toBoolean())             annotationProcessor "org.spongepowered:mixin:${mixinVersion}:processor"
+    if (project.hasProperty('placeboFileId'))  modImplementation   "curse.maven:placebo-283644:${placeboFileId}"
+}
+
+if (project.mixin.toBoolean()) {
+    mixin {
+        add sourceSets.main, "${modid}.refmap.json"
+        config "${modid}.mixins.json"
+    }
 }
 
 tasks.named("generateModMetadata") {
@@ -149,16 +108,14 @@ tasks.named("generateModMetadata") {
     if (project.hasProperty('topVersion'))           replaceProperties.put 'topVersion', topVersion
     if (project.hasProperty('patchouliVersion'))     replaceProperties.put 'patchouliVersion', patchouliVersion
 
-    replaceProperties.put 'mixinConfig', project.mixin.toBoolean() ? "[[mixins]]\nconfig=\"${modid}.mixins.json\"" : ""
-
     inputs.properties replaceProperties
 
     from("src/templates")
     into("src/generated/resources")
 
-    filesMatching('neoforge.mods.toml') {
+    filesMatching('mods.toml') {
         expand replaceProperties
-        name 'META-INF/neoforge.mods.toml'
+        name 'META-INF/mods.toml'
     }
 
     // Automatically populate mixins.json from the mixin package and rename to modid.mixins.json
@@ -271,6 +228,10 @@ tasks.named('jar', Jar).configure {
             "Implementation-Vendor" : project.author,
             "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
         ])
+        // Forge 1.19.2 discovers mixin configs through the manifest, not the mods.toml.
+        if (project.mixin.toBoolean()) {
+            attributes(["MixinConfigs": "${modid}.mixins.json"])
+        }
     }
 }
 
@@ -344,7 +305,7 @@ def applyDeps = { options, String platform ->
 }
 
 publishMods {
-    file = jar.archiveFile
+    file = reobfJar.archiveFile
     additionalFiles.from(sourcesJar.archiveFile)
     changelog = provider { getChangelogLink() }
     version = "${mcVersion}-${project.version}".toString()
@@ -354,7 +315,7 @@ publishMods {
         case 'alpha'   -> ALPHA
         default -> throw new GradleException("Unknown release type: ${project.releaseType}")
     }
-    modLoaders.add("neoforge")
+    modLoaders.add("forge")
 
     if (project.hasProperty('curseforgeUploadToken')) {
         curseforge {

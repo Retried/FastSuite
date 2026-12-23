@@ -1,6 +1,6 @@
 modLoader="javafml"
 
-loaderVersion="[2,)"
+loaderVersion="[43,)"
 
 license="${license}"
 
@@ -16,25 +16,23 @@ authors="${author}"
 
 description='''${desc}'''
 
-${mixinConfig}
-
 [[dependencies.${modid}]]
     modId="minecraft"
-    type="required"
-    versionRange="[${mcVersion},)"
+    mandatory=true
+    versionRange="[${mcVersion}]"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.${modid}]]
-    modId="neoforge"
-    type="required"
+    modId="forge"
+    mandatory=true
     versionRange="[${forgeVersion},)"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.${modid}]]
     modId="placebo"
-    type="required"
-    versionRange="[${placeboVersion},)"
+    mandatory=true
+    versionRange="[${placeboVersion},8)"
     ordering="AFTER"
     side="BOTH"

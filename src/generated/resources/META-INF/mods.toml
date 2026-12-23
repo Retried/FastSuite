@@ -1,6 +1,6 @@
 modLoader="javafml"
 
-loaderVersion="[2,)"
+loaderVersion="[43,)"
 
 license="MIT License"
 
@@ -16,26 +16,23 @@ authors="Shadows_of_Fire"
 
 description='''Improves recipe performance through indexing.'''
 
-[[mixins]]
-config="fastsuite.mixins.json"
-
 [[dependencies.fastsuite]]
     modId="minecraft"
-    type="required"
-    versionRange="[26.1.2,)"
+    mandatory=true
+    versionRange="[1.19.2]"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.fastsuite]]
-    modId="neoforge"
-    type="required"
-    versionRange="[26.1.2.76,)"
+    modId="forge"
+    mandatory=true
+    versionRange="[43.5.2,)"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.fastsuite]]
     modId="placebo"
-    type="required"
-    versionRange="[10.0.1,)"
+    mandatory=true
+    versionRange="[7.0.0,8)"
     ordering="AFTER"
     side="BOTH"

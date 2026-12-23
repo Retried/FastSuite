@@ -1,3 +1,10 @@
+## 7.0.0 (1.19.2)
+* Backported the index-based recipe matching of 7.0.0 to Minecraft 1.19.2 and Forge 43.5.2.
+  * Replaces the concurrent matching of 4.1.x, along with the `Single Threaded Recipe Types`, `Max Recipe Lookup Time` and `Lock Crafting Input Stacks` options.
+  * Crafting, smelting, blasting and smoking recipes are indexed by default. This can be changed with the `Indexed Recipe Types` option.
+  * Furnaces now benefit as well, since the lookup that accepts the last used recipe is indexed too.
+* Added `FastSuite.registerSafeRecipeClass` and `FastSuite.registerSafeIngredientClass`, as in 5.1.0 and newer.
+
 ## 7.0.0
 * Ported to Minecraft 26.1.2.
 * FastSuite no longer uses a concurrent matching scheme, and instead uses an index-based scheme.
