@@ -1,0 +1,105 @@
+name: Build and release
+
+# Every push and pull request is built. A release is published when the version in gradle.properties changes on the
+# default branch, or when the workflow is started by hand there. A version that was already released is skipped.
+on:
+  push:
+    branches: ["26.1"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      release: ${{ steps.meta.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read version
+        id: meta
+        env:
+          BEFORE: ${{ github.event.before }}
+          ON_DEFAULT_BRANCH: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+        run: |
+          prop() { sed -n "s/^$1=//p" | tr -d '\r'; }
+          version=$(prop version < gradle.properties)
+          mc=$(prop mcVersion < gradle.properties)
+          tag="$version-mc$mc"
+
+          release=false
+          if [ "$ON_DEFAULT_BRANCH" = true ]; then
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+              release=true
+            elif [ "$GITHUB_EVENT_NAME" = push ] && old=$(git show "$BEFORE:gradle.properties"); then
+              old_tag="$(prop version <<< "$old")-mc$(prop mcVersion <<< "$old")"
+              if [ "$old_tag" != "$tag" ]; then release=true; fi
+            fi
+          fi
+          if git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+            echo "$tag already exists, not releasing."
+            release=false
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "Tag: $tag, release: $release" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Build
+        run: ./gradlew build --console=plain
+
+      - name: Collect files
+        run: |
+          mkdir dist
+          cp build/libs/*.jar dist/
+          # The first section of the changelog, without its heading.
+          awk '/^## /{n++; next} n==1' changelog.md > dist/notes.md
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: FastSuite
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: needs.build.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: FastSuite
+          path: dist
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          {
+            cat dist/notes.md
+            echo '```'
+            (cd dist && sha256sum ./*.jar)
+            echo '```'
+          } > notes.md
+          gh release create "$TAG" dist/*.jar --target "$GITHUB_SHA" --title "FastSuite $VERSION (Minecraft ${TAG##*-mc})" --notes-file notes.md

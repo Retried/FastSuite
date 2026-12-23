@@ -16,6 +16,8 @@ This branch is an unofficial backport of FastSuite 7.0.0 to Minecraft 1.19.2 and
 
 To build, run `./gradlew build` with JDK 17 or newer. The mod is `build/libs/FastSuite-1.19.2-<version>.jar`.
 
+GitHub Actions builds every pull request. To release, change `version` in `gradle.properties` and add a section at the top of `changelog.md`: once that is on the default branch, the release is published automatically. The current version can also be released by hand from the Actions tab (Build and release, Run workflow).
+
 To check the index against vanilla in your own pack, start a server with the environment variable `FASTSUITE_SERVER_START_TESTS=on` and look for `Recipe index correctness` in the log. This can take several minutes in large packs.
 
 ## Upstream benchmark (Minecraft 26.1.2)
