@@ -1,14 +1,15 @@
 {
     "required": true,
-    "package": "dev.shadowsoffire.fastsuite.mixin",
-    "compatibilityLevel": "JAVA_25",
+    "package": "shadows.fastsuite.mixin",
+    "compatibilityLevel": "JAVA_17",
     "refmap": "fastsuite.refmap.json",
     "maxShiftBy": 5,
     "mixins": [
-        "RecipeMapMixin"
+        "ServerResourcesMixin",
+        "RecipeManagerMixin"
     ],
     "client": [
-
+        "client.ClientPacketListenerMixin"
     ],
     "minVersion": "0.8",
     "maxShiftBy": 5
